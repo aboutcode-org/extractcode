@@ -29,6 +29,35 @@ from extractcode import all_kinds
 project_root = os.path.dirname(os.path.dirname(__file__))
 
 
+@pytest.mark.parametrize("problem_first", [True, False])
+@pytest.mark.parametrize("problem", ["errors", "warnings"])
+def test_replace_originals_checks_each_archive(tmp_path, monkeypatch, problem_first, problem):
+    original = tmp_path / "problem.zip"
+    original.write_bytes(b"keep this archive")
+    partial = tmp_path / "problem.zip-extract"
+    if problem == "warnings":
+        partial.mkdir()
+        (partial / "partial.txt").write_bytes(b"incomplete")
+
+    good = tmp_path / "good.zip"
+    good.write_bytes(b"replace this archive")
+    extracted = tmp_path / "good.zip-extract"
+    extracted.mkdir()
+    (extracted / "file.txt").write_bytes(b"complete")
+
+    warnings = ["partial extraction"] if problem == "warnings" else []
+    errors = ["extraction failed"] if problem == "errors" else []
+    failed = extract.ExtractEvent(str(original), str(partial), True, warnings, errors)
+    success = extract.ExtractEvent(str(good), str(extracted), True, [], [])
+    events = [failed, success] if problem_first else [success, failed]
+    monkeypatch.setattr(extract, "extract_files", lambda **kwargs: iter(events))
+
+    assert list(extract.extract(str(tmp_path), replace_originals=True)) == events
+    assert original.read_bytes() == b"keep this archive"
+    assert (good / "file.txt").read_bytes() == b"complete"
+    assert not extracted.exists()
+
+
 class TestExtract(BaseArchiveTestCase):
     test_data_dir = os.path.join(os.path.dirname(__file__), "data")
 

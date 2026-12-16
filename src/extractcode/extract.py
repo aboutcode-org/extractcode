@@ -134,7 +134,7 @@ def extract(
     # move files around when done, unless there are errors
     if replace_originals:
         for xevent in reversed(processed_events):
-            if xevent.done and not (event.warnings or event.errors):
+            if xevent.done and not (xevent.warnings or xevent.errors):
                 source = xevent.source
                 target = xevent.target
                 if TRACE:
