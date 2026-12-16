@@ -58,8 +58,10 @@ def uncompress_file(location, decompressor):
     # FIXME: do not create a sub-directory and instead strip the "compression"
     # extension such gz, etc. or introspect the archive header to get the file
     # name when present.
-    assert location
-    assert decompressor
+    if not location:
+        raise ValueError("location must be provided")
+    if not decompressor:
+        raise ValueError("decompressor must be provided")
 
     warnings = []
     base_name = fileutils.file_base_name(location)
