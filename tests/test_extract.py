@@ -997,3 +997,12 @@ class TestExtract(BaseArchiveTestCase):
         ]
         assert result == expected_events
         check_files(target, expected)
+
+    def test_uncompress_file_raises_value_error_on_missing_args(self):
+        from extractcode.uncompress import uncompress_file
+
+        with pytest.raises(ValueError, match="location must be provided"):
+            uncompress_file("", object)
+
+        with pytest.raises(ValueError, match="decompressor must be provided"):
+            uncompress_file("dummy.gz", None)
