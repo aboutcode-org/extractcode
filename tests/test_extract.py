@@ -1006,4 +1006,3 @@ class TestExtract(BaseArchiveTestCase):
 
         with pytest.raises(ValueError, match="decompressor must be provided"):
             uncompress_file("dummy.gz", None)
-            
