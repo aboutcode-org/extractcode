@@ -236,8 +236,8 @@ class TestGetExtractorTest(BaseArchiveTestCase):
             ("archive/tar/tarred.tar", ["Tar"]),
             ("archive/tbz/tarred_bzipped.tar.bz2", ["bzip2", "Tar bzip2"]),
             ("archive/tbz/tarred_bzipped.bz", ["bzip2", "Tar bzip2"]),
-            ("archive/tgz/tarred_gzipped.gz", ["Tar gzip", "Gzip"]),
-            ("archive/gzip/mysql-arch.ARZ", ["Tar gzip", "Gzip"]),
+            ("archive/tgz/tarred_gzipped.gz", ["Gzip"]),
+            ("archive/gzip/mysql-arch.ARZ", ["Gzip"]),
         ]
 
         for test_file, expected in test_data:
@@ -254,8 +254,8 @@ class TestGetExtractorTest(BaseArchiveTestCase):
             ("archive/tar/gem/panchira-0.1.1.gem", [(31, "Ruby Gem package"), (17, "Tar")]),
             ("archive/tbz/tarred_bzipped.tar.bz2", [(30, "Tar bzip2"), (29, "bzip2")]),
             ("archive/tbz/tarred_bzipped.bz", [(29, "bzip2"), (18, "Tar bzip2")]),
-            ("archive/tgz/tarred_gzipped.gz", [(29, "Gzip"), (18, "Tar gzip")]),
-            ("archive/gzip/mysql-arch.ARZ", [(29, "Gzip"), (18, "Tar gzip")]),
+            ("archive/tgz/tarred_gzipped.gz", [(29, "Gzip")]),
+            ("archive/gzip/mysql-arch.ARZ", [(29, "Gzip")]),
         ]
 
         for test_file, expected in test_data:
@@ -263,6 +263,31 @@ class TestGetExtractorTest(BaseArchiveTestCase):
             handlers = archive.get_handlers(test_loc)
             scored = archive.score_handlers(handlers)
             assert expected == sorted([(h[0], h[1].name) for h in scored], reverse=True)
+
+
+    def test_gzip_with_non_gz_extension_uses_gzip_handler(self):
+        import gzip
+        from extractcode import extract
+
+        test_dir = self.get_temp_dir()
+        test_file = os.path.join(test_dir, "lowmcL1.bin.properties")
+        payload = b"sample-non-tar-gzip-payload\n"
+        with gzip.open(test_file, "wb") as gz:
+            gz.write(payload)
+
+        handler = archive.get_best_handler(test_file)
+        assert handler is archive.GzipHandler
+        assert archive.get_extractor(test_file) is archive.uncompress_gzip
+
+        events = list(extract.extract(test_file))
+        done_events = [e for e in events if e.done]
+        assert len(done_events) == 1
+        assert done_events[0].errors == []
+        extract_dir = test_file + "-extract"
+        extracted_files = os.listdir(extract_dir)
+        assert len(extracted_files) == 1
+        with open(os.path.join(extract_dir, extracted_files[0]), "rb") as f:
+            assert f.read() == payload
 
     def test_no_handler_is_selected_for_a_non_archive(self):
         # failed because of libmagic bug: http://bugs.gw.com/view.php?id=467
