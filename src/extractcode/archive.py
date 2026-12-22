@@ -483,9 +483,9 @@ extract_zip = functional.partial(
 
 extract_springboot = functional.partial(try_to_extract, extractor=extract_zip)
 
-extract_lzip = libarchive2.extract
-extract_zstd = libarchive2.extract
-extract_lz4 = libarchive2.extract
+extract_lzip = libarchive2.uncompress
+extract_zstd = libarchive2.uncompress
+extract_lz4 = libarchive2.uncompress
 
 extract_iso = sevenzip.extract
 extract_rar = libarchive2.extract
@@ -807,13 +807,16 @@ TarLzipHandler = Handler(
     ),
     kind=regular_nested,
     extractors=[extract_lzip, extract_tar],
-    strict=False,
+    strict=True,
 )
 
 TarZstdHandler = Handler(
     name="Tar zstd",
     filetypes=("zstandard compressed",),
-    mimetypes=("application/x-zstd",),
+    mimetypes=(
+        "application/x-zstd",
+        "application/zstd",
+    ),
     extensions=(
         ".tar.zst",
         ".tar.zstd",
@@ -865,7 +868,10 @@ LzipHandler = Handler(
     name="lzip",
     filetypes=("lzip compressed",),
     mimetypes=("application/x-lzip",),
-    extensions=(".lzip",),
+    extensions=(
+        ".lz",
+        ".lzip",
+    ),
     kind=regular,
     extractors=[extract_lzip],
     strict=False,
@@ -874,7 +880,10 @@ LzipHandler = Handler(
 ZstdHandler = Handler(
     name="zstd",
     filetypes=("zstandard compressed",),
-    mimetypes=("application/x-zstd",),
+    mimetypes=(
+        "application/x-zstd",
+        "application/zstd",
+    ),
     extensions=(
         ".zst",
         ".zstd",
