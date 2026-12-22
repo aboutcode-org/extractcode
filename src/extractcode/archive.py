@@ -794,7 +794,7 @@ TarGzipHandler = Handler(
     ),
     kind=regular_nested,
     extractors=[extract_tar],
-    strict=False,
+    strict=True,
 )
 
 TarLzipHandler = Handler(
