@@ -264,7 +264,6 @@ class TestGetExtractorTest(BaseArchiveTestCase):
             scored = archive.score_handlers(handlers)
             assert expected == sorted([(h[0], h[1].name) for h in scored], reverse=True)
 
-
     def test_gzip_with_non_gz_extension_uses_gzip_handler(self):
         import gzip
         from extractcode import extract
