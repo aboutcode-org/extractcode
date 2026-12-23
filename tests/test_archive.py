@@ -2165,8 +2165,29 @@ class TestLzip(BaseArchiveTestCase):
     def test_uncompress_lzip_basic(self):
         test_file = self.get_test_loc("archive/lzip/some.lz")
         test_dir = self.get_temp_dir()
-        archive.extract_lzip(test_file, test_dir)
-        assert ["dfsdfsdfsdfsdfsdfsd_"] == os.listdir(test_dir)
+        warnings = archive.extract_lzip(test_file, test_dir)
+        assert [] == warnings
+        assert ["some.lz-extract"] == os.listdir(test_dir)
+        with open(os.path.join(test_dir, "some.lz-extract"), "rb") as f:
+            assert b"dfsdfsdfsdfsdfsdfsd:\n" == f.read()
+
+    def test_uncompress_lz_with_get_extractor(self):
+        test_file = self.get_test_loc("archive/lzip/some.lz")
+        test_dir = self.get_temp_dir()
+        extractor = archive.get_extractor(test_file)
+        assert [] == extractor(test_file, test_dir)
+        result = os.path.join(test_dir, "some.lz-extract")
+        with open(result, "rb") as f:
+            assert b"dfsdfsdfsdfsdfsdfsd:\n" == f.read()
+        assert os.path.getmtime(result) == int(os.path.getmtime(test_file))
+
+    def test_extract_tarlzip_with_get_extractor(self):
+        test_file = self.get_test_loc("archive/lzip/sample.tar.lz")
+        test_dir = self.get_temp_dir()
+        extractor = archive.get_extractor(test_file)
+        extractor(test_file, test_dir)
+        result = os.path.join(test_dir, "tst")
+        assert ["empty", "some"] == sorted(os.listdir(result))
 
 
 class TestLz4(BaseArchiveTestCase):
@@ -2180,8 +2201,38 @@ class TestLz4(BaseArchiveTestCase):
     def test_uncompress_lz4_basic(self):
         test_file = self.get_test_loc("archive/lz4/some.lz4")
         test_dir = self.get_temp_dir()
-        archive.extract_lzip(test_file, test_dir)
-        assert ["dfsdfsdfsdfsdfsdfsd_"] == os.listdir(test_dir)
+        warnings = archive.extract_lz4(test_file, test_dir)
+        assert [] == warnings
+        assert ["some.lz4-extract"] == os.listdir(test_dir)
+        with open(os.path.join(test_dir, "some.lz4-extract"), "rb") as f:
+            assert b"dfsdfsdfsdfsdfsdfsd:\n" == f.read()
+
+    def test_uncompress_lz4_binary(self):
+        # binary.lz4 is 4096 bytes of bytes(range(256)) * 16, compressed with lz4
+        test_file = self.get_test_loc("archive/lz4/binary.lz4")
+        test_dir = self.get_temp_dir()
+        warnings = archive.extract_lz4(test_file, test_dir)
+        assert [] == warnings
+        with open(os.path.join(test_dir, "binary.lz4-extract"), "rb") as f:
+            assert bytes(range(256)) * 16 == f.read()
+
+    def test_uncompress_lz4_with_get_extractor(self):
+        test_file = self.get_test_loc("archive/lz4/some.lz4")
+        test_dir = self.get_temp_dir()
+        extractor = archive.get_extractor(test_file)
+        assert [] == extractor(test_file, test_dir)
+        result = os.path.join(test_dir, "some.lz4-extract")
+        with open(result, "rb") as f:
+            assert b"dfsdfsdfsdfsdfsdfsd:\n" == f.read()
+        assert os.path.getmtime(result) == int(os.path.getmtime(test_file))
+
+    def test_extract_tarlz4_with_get_extractor(self):
+        test_file = self.get_test_loc("archive/lz4/sample.tar.lz4")
+        test_dir = self.get_temp_dir()
+        extractor = archive.get_extractor(test_file)
+        extractor(test_file, test_dir)
+        result = os.path.join(test_dir, "tst")
+        assert ["empty", "some"] == sorted(os.listdir(result))
 
 
 class TestZstd(BaseArchiveTestCase):
@@ -2192,11 +2243,41 @@ class TestZstd(BaseArchiveTestCase):
         result = os.path.join(test_dir, "tst")
         assert ["empty", "some"] == sorted(os.listdir(result))
 
-    def test_uncompress_lzip_basic(self):
+    def test_uncompress_zstd_basic(self):
         test_file = self.get_test_loc("archive/zstd/some.zst")
         test_dir = self.get_temp_dir()
-        archive.extract_lzip(test_file, test_dir)
-        assert ["dfsdfsdfsdfsdfsdfsd_"] == os.listdir(test_dir)
+        warnings = archive.extract_zstd(test_file, test_dir)
+        assert [] == warnings
+        assert ["some.zst-extract"] == os.listdir(test_dir)
+        with open(os.path.join(test_dir, "some.zst-extract"), "rb") as f:
+            assert b"dfsdfsdfsdfsdfsdfsd:\n" == f.read()
+
+    def test_uncompress_zstd_binary(self):
+        # binary.zst is 4096 bytes of bytes(range(256)) * 16, compressed with zstd
+        test_file = self.get_test_loc("archive/zstd/binary.zst")
+        test_dir = self.get_temp_dir()
+        warnings = archive.extract_zstd(test_file, test_dir)
+        assert [] == warnings
+        with open(os.path.join(test_dir, "binary.zst-extract"), "rb") as f:
+            assert bytes(range(256)) * 16 == f.read()
+
+    def test_uncompress_zst_with_get_extractor(self):
+        test_file = self.get_test_loc("archive/zstd/some.zst")
+        test_dir = self.get_temp_dir()
+        extractor = archive.get_extractor(test_file)
+        assert [] == extractor(test_file, test_dir)
+        result = os.path.join(test_dir, "some.zst-extract")
+        with open(result, "rb") as f:
+            assert b"dfsdfsdfsdfsdfsdfsd:\n" == f.read()
+        assert os.path.getmtime(result) == int(os.path.getmtime(test_file))
+
+    def test_extract_tarzstd_with_get_extractor(self):
+        test_file = self.get_test_loc("archive/zstd/sample.tar.zst")
+        test_dir = self.get_temp_dir()
+        extractor = archive.get_extractor(test_file)
+        extractor(test_file, test_dir)
+        result = os.path.join(test_dir, "tst")
+        assert ["empty", "some"] == sorted(os.listdir(result))
 
 
 ################################################################################

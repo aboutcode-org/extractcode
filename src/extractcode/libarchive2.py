@@ -212,6 +212,33 @@ def extract(location, target_dir, skip_symlinks=True):
     return warnings
 
 
+def uncompress(location, target_dir):
+    """
+    Uncompress a compressed file at `location` (such as an lz4, zstd or lzip
+    file) in the `target_dir` without extracting its payload as an archive.
+    The uncompressed file is named after the original file with an
+    "-extract" suffix, like the gzip and bzip2 uncompressors do.
+    Return a list of warning messages if any or an empty list.
+    Raise Exceptions on errors.
+    """
+    assert location
+    assert target_dir
+    abs_location = os.path.abspath(os.path.expanduser(location))
+    abs_target_dir = os.path.abspath(os.path.expanduser(target_dir))
+    target_name = os.path.basename(abs_location) + extractcode.EXTRACT_SUFFIX
+    warnings = []
+
+    with Archive(abs_location, uncompress=True, extract=False) as archive:
+        # the "raw" format yields a single entry with the uncompressed data
+        for entry in archive:
+            # raw entries have no time: use the time of the compressed file
+            entry.time = int(os.path.getmtime(abs_location))
+            entry.write(abs_target_dir, transform_path=lambda _path: target_name)
+            messages = (text.as_unicode(w).strip() for w in entry.warnings if w)
+            warnings.extend(m for m in messages if m)
+    return warnings
+
+
 def list_entries(location):
     """
     Return an archive entries list for the archive file at `location`.
@@ -270,8 +297,11 @@ class Archive(object):
         self.archive_struct = archive_reader()
         if self.uncompress:
             use_all_filters(self.archive_struct)
-        if extract:
+        if self.extract:
             use_all_formats(self.archive_struct)
+        else:
+            # read the uncompressed payload as a single entry
+            use_raw_formats(self.archive_struct)
         try:
             # TODO: ensure that we have proper exceptions raised?
             open_file(self.archive_struct, self.location, self.block_size)
